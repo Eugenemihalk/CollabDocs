@@ -1,4 +1,4 @@
-Онлайн: **https://collabdocs-eugenemihalk.onrender.com**. Статус и ограничения облачного размещения: [DEPLOYMENT](docs/DEPLOYMENT.md).
+Онлайн: **https://collabdocs-eugenemihalk.onrender.com**. Статус и ограничения облачного размещения: [DEPLOYMENT](docs/DEPLOYMENT.md). Автоматическая публикация после push: [CI/CD](docs/CI_CD.md).
 
 # CollabDocs
 
