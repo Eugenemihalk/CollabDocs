@@ -1,8 +1,12 @@
 # Публикация: Supabase PostgreSQL + Render Docker
 
-Подготовлена конфигурация; публичный сайт пока не запущен. 16 декабря 2026 подключены Supabase и Render, исходники опубликованы в приватном репозитории https://github.com/Eugenemihalk/CollabDocs (ветка `feat/collabdocs`). В организации CollabDocs создан бесплатный проект `keblwwdxtrtpavxjmzyc` в `eu-central-1`, статус `ACTIVE_HEALTHY`. Создана отдельная роль подключения `collabdocs_app` без superuser/createdb/createrole; секреты сохранены локально в игнорируемом `artifacts/cloud-secrets.json` с правами 0600. Таблицы приложения и миграции ещё не применялись.
+**Сайт опубликован:** https://collabdocs-eugenemihalk.onrender.com. Render service `srv-dch55vvlot8c73a022m0`, My Workspace, Frankfurt, plan `free`, auto-deploy выключен. Deploy `dep-dch5645i5m0c73fihl9g` достиг статуса `live` 16 декабря 2026; внешний health endpoint отвечает 200. 16 декабря 2026 подключены Supabase и Render, исходники опубликованы в приватном репозитории https://github.com/Eugenemihalk/CollabDocs (ветка `feat/collabdocs`). В организации CollabDocs создан бесплатный проект `keblwwdxtrtpavxjmzyc` в `eu-central-1`, статус `ACTIVE_HEALTHY`. Создана отдельная роль подключения `collabdocs_app` без superuser/createdb/createrole; секреты сохранены локально в игнорируемом `artifacts/cloud-secrets.json` с правами 0600. Обе Prisma миграции применены через Session pooler; 17 таблиц защищены RLS, grants anon/authenticated/PUBLIC отсутствуют. Отдельная роль приложения успешно читает таблицы после настройки прав. Временное право CREATE на database, необходимое для начального CREATE SCHEMA IF NOT EXISTS, отозвано после миграций.
 
-Создание Render Web Service в подтверждённом My Workspace остановлено провайдером: приватный репозиторий недоступен Git Deployment Credentials. Требуется разрешить Render доступ к Eugenemihalk/CollabDocs в настройках GitHub. Также требуется фактический Host из Supabase Connect → Session pooler; адрес не выводится используемыми MCP-инструментами. Пароль postgres от пользователя не нужен: приложение будет подключаться отдельной ролью.
+Render получил доступ к приватному репозиторию после настройки GitHub App. Host Session pooler получен от владельца: `aws-0-eu-central-1.pooler.supabase.com:5432`; соединение Prisma с `sslmode=require` проверено. Пароль postgres от пользователя не использовался. Этот режим требует шифрование, но отдельная проверка CA не выполнена: системное хранилище OpenSSL не доверяет Supabase Root 2021 CA. `pg_stat_ssl` за pooler отражает внутреннее соединение pooler → PostgreSQL и не доказывает TLS внешнего клиента.
+
+На внешнем HTTPS origin прошли 9 браузерных сценариев: регистрация, защита маршрутов, мобильная главная, комментарии, версии, корзина, WebSocket совместное редактирование/отзыв роли, WebAuthn lifecycle и отмена системного подтверждения. Первый общий вызов Playwright неожиданно включил Mailpit-сценарий через dependencies, хотя CLI содержал grep-invert; он завершился ошибкой из-за отсутствующего SMTP, поэтому Passkey проверен отдельным успешным запуском `--project=passkeys --no-deps`. Проверку внешней почты успешной не считаем.
+
+**Оставшиеся ограничения:** внешний SMTP не настроен, восстановление пароля через email в облаке пока не работает. Файлы/аватары используют временную файловую систему Render и не гарантируют сохранность при перезапуске; для постоянного хранения требуется отдельная интеграция. Документы, пользователи, комментарии, версии и Passkey хранятся в Supabase PostgreSQL. Supabase security advisor сообщил только ожидаемые INFO о RLS без policies: браузерный доступ намеренно закрыт. Data API в Dashboard отдельно не выключался, но grants публичным ролям отозваны на всех таблицах приложения.
 
 ## Почему два сервиса
 
@@ -62,7 +66,7 @@ CLIENT_URL должен быть точным HTTPS origin без пути/за�
 4. Решение по постоянному хранению файлов и SMTP для полного набора функций.
 5. После создания сервиса — миграции, закрытие Data API, health, регистрация, два browser contexts с одновременным вводом, refresh/recovery и проверка данных после redeploy.
 
-Supabase проект создан; Render service ещё не создан из-за отсутствия доступа провайдера к приватному репозиторию. Платные планы и существующие проекты не изменялись.
+Supabase проект и Render service созданы, сайт опубликован. Платные планы и существующие проекты не изменялись.
 
 ## Локальные проверки deployment-конфигурации
 
@@ -86,4 +90,4 @@ docker build -f infrastructure/cloud.Dockerfile -t collabdocs-cloud .
 
 После graceful stop и пересоздания контейнера из финального образа все11 тестовых документов сохранили идентичный fingerprint состояния/preview/generation; health снова200. Nginx access logs исключают query strings/Referer и скрывают секретные части invitation paths: проверка маркером подтвердила отсутствие его в логах. После проверки smoke-контейнер остановлен, основной8081 продолжает работать; cloud image и отдельная тестовая БД оставлены.
 
-**Не проверено внешне:** реальный Supabase SSL/CA handshake, pooler и права DB роли, применение защитного SQL/отключение Data API в аккаунте, RLS через реальный publishable key, Render deploy/TLS/domain, SMTP внешнего провайдера и долговечное cloud-хранилище файлов. Эти проверки требуют подключённых аккаунтов/реквизитов; локальные успехи их не заменяют. Render Blueprint поля сверены с [официальной спецификацией](https://render.com/docs/blueprint-spec).
+**Обновление после публикации:** Session pooler, Prisma migration deploy, права отдельной DB роли после защитного SQL, HTTPS Render и WebSocket/WebAuthn проверены реально. Не проверены строгий CA handshake, отключение Data API в Dashboard, RLS через publishable key, внешний SMTP и долговечное cloud-хранилище файлов. Render Blueprint поля сверены с [официальной спецификацией](https://render.com/docs/blueprint-spec).

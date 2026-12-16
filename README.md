@@ -1,3 +1,5 @@
+Онлайн: **https://collabdocs-eugenemihalk.onrender.com**. Статус и ограничения облачного размещения: [DEPLOYMENT](docs/DEPLOYMENT.md).
+
 # CollabDocs
 
 Платформа совместной работы над документами для курсовой работы №17. React + TypeScript, Express, PostgreSQL, Prisma, TipTap, Yjs и Hocuspocus. Интерфейс и документация на русском.
