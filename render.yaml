@@ -1,12 +1,15 @@
 services:
   - type: web
-    name: collabdocs
+    name: collabdocs-eugenemihalk
     runtime: docker
     plan: free
+    region: frankfurt
+    repo: https://github.com/Eugenemihalk/CollabDocs
+    branch: feat/collabdocs
     dockerfilePath: ./infrastructure/cloud.Dockerfile
     healthCheckPath: /api/v1/health
     numInstances: 1
-    autoDeployTrigger: 'off'
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_ENV
         value: production
@@ -15,7 +18,7 @@ services:
       - key: TRUST_PROXY
         value: 2
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: CLIENT_URL

@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: collabdocs
+          POSTGRES_PASSWORD: collabdocs
+          POSTGRES_DB: collabdocs_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U collabdocs -d collabdocs_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      CI: 'true'
+      NODE_ENV: test
+      DATABASE_URL: postgresql://collabdocs:collabdocs@localhost:5432/collabdocs_test
+      JWT_SECRET: ci-only-secret-for-isolated-tests-never-used-in-production
+      CLIENT_URL: http://localhost:5173
+      PORT: '4000'
+      HOCUSPOCUS_PORT: '1234'
+      SMTP_HOST: localhost
+      SMTP_PORT: '1025'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Prisma client
+        run: npm run db:generate
+      - name: Check formatting, lint and types
+        run: |
+          npm run format:check
+          npm run lint
+          npm run typecheck
+      - name: Unit and deployment configuration tests
+        run: |
+          npm run test:unit
+          node --test scripts/cloud-config.test.mjs
+      - name: Migrate isolated test database
+        run: npm run db:migrate
+      - name: API integration tests
+        run: npm run test:integration -w server
+      - name: Production build
+        run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser and WebAuthn tests
+        run: npm run test:e2e -- --workers=1
+      - name: Save browser failure reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-reports
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
