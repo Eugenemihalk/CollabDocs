@@ -16,6 +16,6 @@ git push origin feat/collabdocs
 - Развёртывания: https://dashboard.render.com/web/srv-dch55vvlot8c73a022m0
 - Сайт: https://collabdocs-eugenemihalk.onrender.com
 
-Файл [render.yaml](../render.yaml) управляет существующим сервисом через Blueprint с режимом adoption. Его имя, регион и runtime соответствуют уже опубликованному сервису. Секреты DATABASE_URL/JWT_SECRET/CLIENT_URL сохраняются в Render; GitHub Actions не получает production credentials. Автоматическую синхронизацию Blueprint используем только для инфраструктурной конфигурации, а обычные обновления кода проходят через CI checks.
+Файл [render.yaml](../render.yaml) управляет существующим сервисом через Blueprint с режимом adoption. Его имя, регион и runtime соответствуют уже опубликованному сервису. Секреты DATABASE_URL/JWT_SECRET/CLIENT_URL сохраняются в Render; GitHub Actions не получает production credentials. Автоматическая синхронизация инфраструктуры Blueprint выключена: она может запускать deployment независимо от результатов CI. Это не выключает автопубликацию самого сервиса: обычные push проходят через CI checks. Изменения render.yaml применяются отдельно через план Blueprint после проверки, а не обходят CI.
 
 Проверки можно повторить через Re-run jobs в GitHub Actions. Если сломалась сборка или health check Render, текущая работающая версия продолжает обслуживать запросы. Для изменения deployment-ветки нужно согласованно поменять `branch` в render.yaml и ветку Blueprint.
