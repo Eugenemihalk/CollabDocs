@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: collabdocs
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infrastructure/cloud.Dockerfile
+    healthCheckPath: /api/v1/health
+    numInstances: 1
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: TRUST_PROXY
+        value: 2
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CLIENT_URL
+        sync: false

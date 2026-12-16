@@ -1,0 +1,12 @@
+# Изолированный smoke test: не занимает порты работающего dev приложения.
+services:
+  postgres:
+    ports: !override []
+  mailpit:
+    ports: !override []
+  server:
+    ports: !override []
+    environment:
+      CLIENT_URL: http://localhost:8081
+  client:
+    ports: !override ['127.0.0.1:8081:80']

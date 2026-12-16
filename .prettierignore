@@ -1,0 +1,12 @@
+node_modules
+dist
+package-lock.json
+message (6).txt
+playwright-report
+test-results
+coverage
+.superpowers
+
+artifacts/
+.demo-credentials.json
+server/restart-before.json

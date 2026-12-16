@@ -1,0 +1,195 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+enum Role {
+ OWNER
+ EDITOR
+ COMMENTER
+ VIEWER
+}
+model User {
+ id String @id @default(uuid()) @db.Uuid
+ email String @unique
+ name String
+ passwordHash String
+ avatarUrl String?
+ theme String @default("system")
+ createdAt DateTime @default(now()) @db.Timestamptz
+ passkeys Passkey[]
+ passkeyChallenges PasskeyChallenge[]
+ sessions Session[]
+ resets PasswordResetToken[]
+ documents Document[]
+ folders Folder[]
+ members DocumentMember[]
+ favorites DocumentFavorite[]
+ views DocumentView[]
+ comments Comment[]
+ notifications Notification[]
+}
+model Session {
+ id String @id @default(uuid()) @db.Uuid
+ tokenHash String @unique
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ expiresAt DateTime @db.Timestamptz
+}
+model PasswordResetToken {
+ id String @id @default(uuid()) @db.Uuid
+ tokenHash String @unique
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ expiresAt DateTime @db.Timestamptz
+}
+model Folder {
+ id String @id @default(uuid()) @db.Uuid
+ name String
+ color String @default("#6366f1")
+ ownerId String @db.Uuid
+ owner User @relation(fields:[ownerId],references:[id],onDelete:Cascade)
+ parentId String? @db.Uuid
+ parent Folder? @relation("tree",fields:[parentId],references:[id])
+ children Folder[] @relation("tree")
+ deletedAt DateTime? @db.Timestamptz
+ documents Document[]
+ @@index([ownerId])
+}
+model Document {
+ id String @id @default(uuid()) @db.Uuid
+ title String @default("Без названия")
+ ownerId String @db.Uuid
+ owner User @relation(fields:[ownerId],references:[id],onDelete:Cascade)
+ folderId String? @db.Uuid
+ folder Folder? @relation(fields:[folderId],references:[id],onDelete:SetNull)
+ state Bytes?
+ preview String @default("")
+ generation Int @default(0)
+ createdAt DateTime @default(now()) @db.Timestamptz
+ updatedAt DateTime @updatedAt @db.Timestamptz
+ deletedAt DateTime? @db.Timestamptz
+ members DocumentMember[]
+ invitations DocumentInvitation[]
+ versions DocumentVersion[]
+ favorites DocumentFavorite[]
+ views DocumentView[]
+ comments Comment[]
+ activity ActivityLog[]
+ @@index([ownerId,deletedAt])
+}
+model DocumentMember {
+ documentId String @db.Uuid
+ document Document @relation(fields:[documentId],references:[id],onDelete:Cascade)
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ role Role
+ @@id([documentId,userId])
+ @@index([userId])
+}
+model DocumentInvitation {
+ id String @id @default(uuid()) @db.Uuid
+ documentId String @db.Uuid
+ document Document @relation(fields:[documentId],references:[id],onDelete:Cascade)
+ tokenHash String @unique
+ email String?
+ role Role
+ expiresAt DateTime @db.Timestamptz
+}
+model DocumentVersion {
+ id String @id @default(uuid()) @db.Uuid
+ documentId String @db.Uuid
+ document Document @relation(fields:[documentId],references:[id],onDelete:Cascade)
+ name String
+ authorId String
+ state Bytes
+ preview String
+ createdAt DateTime @default(now()) @db.Timestamptz
+ @@index([documentId,createdAt])
+}
+model DocumentFavorite {
+ documentId String @db.Uuid
+ document Document @relation(fields:[documentId],references:[id],onDelete:Cascade)
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ @@id([documentId,userId])
+}
+model DocumentView {
+ documentId String @db.Uuid
+ document Document @relation(fields:[documentId],references:[id],onDelete:Cascade)
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ openedAt DateTime @default(now()) @db.Timestamptz
+ @@id([documentId,userId])
+ @@index([userId,openedAt])
+}
+model Comment {
+ id String @id @default(uuid()) @db.Uuid
+ documentId String @db.Uuid
+ document Document @relation(fields:[documentId],references:[id],onDelete:Cascade)
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ content String
+ anchor String?
+ parentId String? @db.Uuid
+ parent Comment? @relation("replies",fields:[parentId],references:[id],onDelete:Cascade)
+ replies Comment[] @relation("replies")
+ resolved Boolean @default(false)
+ createdAt DateTime @default(now()) @db.Timestamptz
+ @@index([documentId])
+}
+model Notification {
+ id String @id @default(uuid()) @db.Uuid
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ documentId String?
+ message String
+ read Boolean @default(false)
+ createdAt DateTime @default(now()) @db.Timestamptz
+ @@index([userId,read])
+}
+model ActivityLog {
+ id String @id @default(uuid()) @db.Uuid
+ documentId String @db.Uuid
+ document Document @relation(fields:[documentId],references:[id],onDelete:Cascade)
+ userId String
+ action String
+ createdAt DateTime @default(now()) @db.Timestamptz
+ @@index([documentId,createdAt])
+}
+model FileAsset {
+ id String @id @default(uuid()) @db.Uuid
+ ownerId String
+ path String
+ mimeType String
+ size Int
+ createdAt DateTime @default(now()) @db.Timestamptz
+}
+
+model Passkey {
+ id String @id @default(uuid()) @db.Uuid
+ credentialId String @unique
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ publicKey Bytes
+ counter BigInt @default(0)
+ name String
+ deviceType String
+ backedUp Boolean
+ transports String[]
+ createdAt DateTime @default(now()) @db.Timestamptz
+ lastUsedAt DateTime? @db.Timestamptz
+ @@index([userId])
+}
+model PasskeyChallenge {
+ id String @id @default(uuid()) @db.Uuid
+ nonceHash String @unique
+ challenge String
+ purpose String
+ userId String? @db.Uuid
+ user User? @relation(fields:[userId],references:[id],onDelete:Cascade)
+ expiresAt DateTime @db.Timestamptz
+ @@index([expiresAt])
+}

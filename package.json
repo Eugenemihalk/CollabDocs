@@ -1,0 +1,49 @@
+{
+  "name": "collabdocs",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,client \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w server && npm run build -w client",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint client/src server/src packages/shared/src e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:unit": "npm run test:unit --workspaces --if-present",
+    "test:integration": "node scripts/test-integration.mjs",
+    "test:e2e": "playwright test",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:seed": "npm run db:seed -w server",
+    "start": "node scripts/start.mjs",
+    "setup": "node scripts/setup.mjs",
+    "dev:client": "npm run dev -w client",
+    "dev:server": "npm run dev -w server",
+    "lint:fix": "npm run lint -- --fix",
+    "test": "npm run test:unit && npm run test:integration",
+    "db:generate": "npm run db:generate -w server",
+    "db:studio": "npm run db:studio -w server",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.48.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.7.0",
+    "concurrently": "^9.2.0",
+    "@playwright/test": "^1.57.0",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "tinypool": "2.1.2",
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.2",
+      "effect": "3.22.6"
+    }
+  }
+}

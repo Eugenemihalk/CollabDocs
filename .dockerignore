@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+.env
+.git
+playwright-report
+test-results
+server/uploads
+message (6).txt
+
+artifacts
+.demo-credentials.json
