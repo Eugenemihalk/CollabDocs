@@ -1703,3 +1703,57 @@ button.primary:disabled:hover {
     transform: rotate(360deg);
   }
 }
+
+.document-title {
+  display: block;
+  width: 100%;
+  min-height: 1.4em;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  margin: 0 0 24px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.document-title:not([readonly]):hover {
+  background: var(--surface);
+}
+.document-title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+.sidebarclose {
+  display: none;
+}
+.sidebaroverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: #10182866;
+}
+@media (max-width: 760px) {
+  .sidebar.open {
+    height: 100dvh;
+    overflow-y: auto;
+  }
+  .sidebarclose {
+    display: flex;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 6px;
+    border: 0;
+    background: var(--surface);
+  }
+  .document-title {
+    font-size: 25px;
+  }
+}

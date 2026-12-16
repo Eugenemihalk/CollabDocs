@@ -104,6 +104,9 @@ test('два участника объединяют правки, роль от
       'contenteditable',
       'false',
     );
+    await expect(
+      b.getByRole('textbox', { name: 'Заголовок документа', exact: true }),
+    ).toHaveAttribute('readonly', '');
     expect(
       (
         await owner.request.delete(

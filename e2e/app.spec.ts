@@ -144,3 +144,61 @@ async function waitForSaved(
     )
     .toContain(text);
 }
+
+test('заголовок редактируется на листе и сохраняется после перезагрузки', async ({
+  page,
+}) => {
+  await registerAndCreate(page);
+  const heading = page.getByRole('textbox', {
+    name: 'Заголовок документа',
+    exact: true,
+  });
+  await heading.fill('План совместной работы');
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PATCH' &&
+      /\/api\/v1\/documents\/[^/]+$/.test(response.url()),
+  );
+  await heading.press('Enter');
+  expect((await saved).ok()).toBe(true);
+  await expect(
+    page.getByRole('textbox', { name: 'Название документа', exact: true }),
+  ).toHaveValue('План совместной работы');
+  await page.reload();
+  await expect(heading).toHaveValue('План совместной работы');
+  await heading.fill('Отменённое название');
+  await heading.press('Escape');
+  await expect(heading).toHaveValue('План совместной работы');
+  await heading.fill('   ');
+  await page.locator('.tiptap').click();
+  await expect(heading).toHaveValue('План совместной работы');
+  await page.reload();
+  await expect(heading).toHaveValue('План совместной работы');
+});
+
+test('мобильное боковое меню закрывается кнопкой, снаружи и после перехода', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await registerAndCreate(page);
+  await page.getByTitle('К документам', { exact: true }).click();
+  const menu = page.getByRole('button', { name: 'Меню', exact: true });
+  const sidebar = page.getByRole('dialog', { name: 'Навигация', exact: true });
+  await menu.click();
+  await expect(sidebar).toBeVisible();
+  await sidebar
+    .getByRole('button', { name: 'Закрыть меню', exact: true })
+    .click();
+  await expect(sidebar).toHaveCount(0);
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.mouse.click(375, 350);
+  await expect(sidebar).toHaveCount(0);
+  await menu.click();
+  await page.keyboard.press('Escape');
+  await expect(sidebar).toHaveCount(0);
+  await menu.click();
+  await sidebar.getByRole('link', { name: 'Настройки', exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/settings/);
+  await expect(sidebar).toHaveCount(0);
+});

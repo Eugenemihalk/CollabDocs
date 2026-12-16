@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { useTheme } from '../shared/useTheme';
 import Avatar from '../widgets/Avatar';
 import { useState, useEffect } from 'react';
@@ -18,6 +19,7 @@ import {
   Sun,
   Moon,
   Menu,
+  X,
   LayoutGrid,
   List,
   MoreHorizontal,
@@ -133,444 +135,477 @@ export default function Workspace({
       toast.error(errorText(e));
     }
   };
-  return (
-    <div className={`workspace ${collapsed ? 'collapsed' : ''}`}>
-      <aside className={`sidebar ${mobile ? 'open' : ''}`}>
+  const sidebar = (
+    <aside className={`sidebar ${mobile ? 'open' : ''}`}>
+      {mobile && <Dialog.Title className="sr-only">Навигация</Dialog.Title>}
+      <Dialog.Close asChild>
         <button
-          className="sidebarcollapse"
-          title="Свернуть навигацию"
-          onClick={() => setCollapsed(!collapsed)}
+          type="button"
+          className="sidebarclose"
+          aria-label="Закрыть меню"
         >
-          <Menu size={17} />
+          <X size={20} />
         </button>
-        <Logo />
-        <button className="primary" onClick={create}>
-          <Plus size={18} /> Создать документ
-        </button>
-        <nav>
-          {nav.map(([path, label, Icon]) => (
-            <Link
-              className={section === path ? 'active' : ''}
-              key={path}
-              to={`/app/${path}`}
-              onClick={() => {
-                setMobile(false);
-                setFolderId('');
-              }}
-            >
-              <Icon size={18} />
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <div className="folderheading">
-          <span>Папки</span>
-          <button
-            aria-label="Создать папку"
+      </Dialog.Close>
+      <button
+        className="sidebarcollapse"
+        title="Свернуть навигацию"
+        onClick={() => setCollapsed(!collapsed)}
+      >
+        <Menu size={17} />
+      </button>
+      <Logo />
+      <button className="primary" onClick={create}>
+        <Plus size={18} /> Создать документ
+      </button>
+      <nav>
+        {nav.map(([path, label, Icon]) => (
+          <Link
+            className={section === path ? 'active' : ''}
+            key={path}
+            to={`/app/${path}`}
             onClick={() => {
-              const name = prompt('Название папки');
-              if (name) void act('/folders', 'POST', { name });
+              setMobile(false);
+              setFolderId('');
             }}
           >
-            <Plus size={17} />
-          </button>
-        </div>
-        {((folders as FolderType[]) || []).map((f) => (
-          <div
-            key={f.id}
-            className="folderrow"
-            style={{
-              paddingLeft: folderDepth(f.id, folders as FolderType[]) * 12,
-            }}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              const documentId = e.dataTransfer.getData('documentId');
-              const folder = e.dataTransfer.getData('folderId');
-              if (documentId)
-                void act(`/documents/${documentId}`, 'PATCH', {
-                  folderId: f.id,
-                });
-              if (folder)
-                void act(`/folders/${folder}`, 'PATCH', { parentId: f.id });
-            }}
-            draggable
-            onDragStart={(e) => e.dataTransfer.setData('folderId', f.id)}
-          >
-            <button
-              onClick={() => {
-                setFolderId(f.id);
-                navigate('/app/documents');
-              }}
-            >
-              <Folder size={17} color={f.color} />
-              {f.parentId ? '↳ ' : ''}
-              {f.name}
-            </button>
-            <details>
-              <summary aria-label="Действия папки">
-                <MoreHorizontal size={15} />
-              </summary>
-              <div className="dropdown">
-                <button
-                  onClick={() => {
-                    const name = prompt('Новое название', f.name);
-                    if (name) void act(`/folders/${f.id}`, 'PATCH', { name });
-                  }}
-                >
-                  Переименовать
-                </button>
-                <button
-                  onClick={() => {
-                    const name = prompt(
-                      'Название родительской папки (пусто — корень)',
-                    );
-                    if (name !== null) {
-                      const parent = (folders as FolderType[]).find(
-                        (x) => x.name === name,
-                      );
-                      void act(`/folders/${f.id}`, 'PATCH', {
-                        parentId: parent?.id || null,
-                      });
-                    }
-                  }}
-                >
-                  Переместить
-                </button>
-                <button
-                  onClick={() => {
-                    const color = prompt('Цвет папки в HEX', f.color);
-                    if (color) void act(`/folders/${f.id}`, 'PATCH', { color });
-                  }}
-                >
-                  Цвет
-                </button>
-                <button
-                  onClick={() =>
-                    confirm('Удалить папку?') &&
-                    void act(`/folders/${f.id}`, 'DELETE')
-                  }
-                >
-                  Удалить
-                </button>
-              </div>
-            </details>
-          </div>
-        ))}
-        <div className="sidebarbottom">
-          <Link to="/app/settings">
-            <Settings size={18} />
-            Настройки
+            <Icon size={18} />
+            {label}
           </Link>
-          <button onClick={() => setDark(!dark)}>
-            {dark ? <Sun size={18} /> : <Moon size={18} />}{' '}
-            {dark ? 'Светлая' : 'Тёмная'} тема
-          </button>
-          <div className="profile">
-            <Avatar user={user} />
-            <div>
-              <strong>{user.name}</strong>
-              <small>{user.email}</small>
-            </div>
-            <button
-              title="Выйти"
-              onClick={() => void act('/auth/logout').then(logout)}
-            >
-              <LogOut size={17} />
-            </button>
-          </div>
-        </div>
-      </aside>
-      <div className="workbody">
-        <header className="topbar">
+        ))}
+      </nav>
+      <div className="folderheading">
+        <span>Папки</span>
+        <button
+          aria-label="Создать папку"
+          onClick={() => {
+            const name = prompt('Название папки');
+            if (name) void act('/folders', 'POST', { name });
+          }}
+        >
+          <Plus size={17} />
+        </button>
+      </div>
+      {((folders as FolderType[]) || []).map((f) => (
+        <div
+          key={f.id}
+          className="folderrow"
+          style={{
+            paddingLeft: folderDepth(f.id, folders as FolderType[]) * 12,
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const documentId = e.dataTransfer.getData('documentId');
+            const folder = e.dataTransfer.getData('folderId');
+            if (documentId)
+              void act(`/documents/${documentId}`, 'PATCH', {
+                folderId: f.id,
+              });
+            if (folder)
+              void act(`/folders/${folder}`, 'PATCH', { parentId: f.id });
+          }}
+          draggable
+          onDragStart={(e) => e.dataTransfer.setData('folderId', f.id)}
+        >
           <button
-            className="mobiletoggle"
-            aria-label="Меню"
-            onClick={() => setMobile(!mobile)}
+            onClick={() => {
+              setMobile(false);
+              setFolderId(f.id);
+              navigate('/app/documents');
+            }}
           >
-            <Menu />
+            <Folder size={17} color={f.color} />
+            {f.parentId ? '↳ ' : ''}
+            {f.name}
           </button>
-          <span>
-            Рабочее пространство{' '}
-            <span className="subtle">
-              {' '}
-              / {nav.find((n) => n[0] === section)?.[1] || 'Настройки'}
-            </span>
-          </span>
-          <div>
-            <Link aria-label="Уведомления" to="/app/notifications">
-              <Bell size={20} />
-            </Link>
-            <Avatar user={user} />
-          </div>
-        </header>
-        <main className="workmain">
-          {!online && (
-            <div role="status" className="offline">
-              Нет соединения с сетью. Дождитесь подключения перед изменением
-              документов.
-            </div>
-          )}
-          {section === 'settings' ? (
-            <SettingsPage user={user} />
-          ) : section === 'notifications' ? (
-            <>
-              <h1>Уведомления</h1>
-              <button onClick={() => void act('/notifications/read-all')}>
-                Прочитать все
+          <details>
+            <summary aria-label="Действия папки">
+              <MoreHorizontal size={15} />
+            </summary>
+            <div className="dropdown">
+              <button
+                onClick={() => {
+                  const name = prompt('Новое название', f.name);
+                  if (name) void act(`/folders/${f.id}`, 'PATCH', { name });
+                }}
+              >
+                Переименовать
               </button>
-              {(
-                (notes as {
-                  id: string;
-                  title: string;
-                  message: string;
-                  read?: boolean;
-                }[]) || []
-              ).map((n) => (
-                <article className="notification" key={n.id}>
-                  <h3>{n.title}</h3>
-                  <p>{n.message}</p>
-                  <button
-                    disabled={!!n.read}
-                    onClick={() =>
-                      void act(`/notifications/${n.id}/read`, 'PATCH')
-                    }
-                  >
-                    Прочитано
-                  </button>
-                </article>
-              ))}
-            </>
-          ) : (
-            <>
-              <div className="pageheading">
-                <div>
-                  <h1>
-                    {section
-                      ? nav.find((n) => n[0] === section)?.[1]
-                      : `Здравствуйте, ${user.name.split(' ')[0]}`}
-                  </h1>
-                  <p className="subtle">
-                    {section === 'trash'
-                      ? 'Удалённые документы можно восстановить.'
-                      : 'Ваши идеи, документы и совместная работа.'}
-                  </p>
-                </div>
-                <button className="primary" onClick={create}>
-                  <Plus size={18} />
-                  Новый документ
-                </button>
+              <button
+                onClick={() => {
+                  const name = prompt(
+                    'Название родительской папки (пусто — корень)',
+                  );
+                  if (name !== null) {
+                    const parent = (folders as FolderType[]).find(
+                      (x) => x.name === name,
+                    );
+                    void act(`/folders/${f.id}`, 'PATCH', {
+                      parentId: parent?.id || null,
+                    });
+                  }
+                }}
+              >
+                Переместить
+              </button>
+              <button
+                onClick={() => {
+                  const color = prompt('Цвет папки в HEX', f.color);
+                  if (color) void act(`/folders/${f.id}`, 'PATCH', { color });
+                }}
+              >
+                Цвет
+              </button>
+              <button
+                onClick={() =>
+                  confirm('Удалить папку?') &&
+                  void act(`/folders/${f.id}`, 'DELETE')
+                }
+              >
+                Удалить
+              </button>
+            </div>
+          </details>
+        </div>
+      ))}
+      <div className="sidebarbottom">
+        <Link to="/app/settings" onClick={() => setMobile(false)}>
+          <Settings size={18} />
+          Настройки
+        </Link>
+        <button onClick={() => setDark(!dark)}>
+          {dark ? <Sun size={18} /> : <Moon size={18} />}{' '}
+          {dark ? 'Светлая' : 'Тёмная'} тема
+        </button>
+        <div className="profile">
+          <Avatar user={user} />
+          <div>
+            <strong>{user.name}</strong>
+            <small>{user.email}</small>
+          </div>
+          <button
+            title="Выйти"
+            onClick={() => void act('/auth/logout').then(logout)}
+          >
+            <LogOut size={17} />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+  return (
+    <Dialog.Root open={mobile} onOpenChange={setMobile}>
+      <div className={`workspace ${collapsed ? 'collapsed' : ''}`}>
+        {mobile ? (
+          <Dialog.Portal>
+            <Dialog.Overlay className="sidebaroverlay" />
+            <Dialog.Content asChild aria-describedby={undefined}>
+              {sidebar}
+            </Dialog.Content>
+          </Dialog.Portal>
+        ) : (
+          sidebar
+        )}
+        <div className="workbody">
+          <header className="topbar">
+            <Dialog.Trigger asChild>
+              <button type="button" className="mobiletoggle" aria-label="Меню">
+                <Menu />
+              </button>
+            </Dialog.Trigger>
+            <span>
+              Рабочее пространство{' '}
+              <span className="subtle">
+                {' '}
+                / {nav.find((n) => n[0] === section)?.[1] || 'Настройки'}
+              </span>
+            </span>
+            <div>
+              <Link aria-label="Уведомления" to="/app/notifications">
+                <Bell size={20} />
+              </Link>
+              <Avatar user={user} />
+            </div>
+          </header>
+          <main className="workmain">
+            {!online && (
+              <div role="status" className="offline">
+                Нет соединения с сетью. Дождитесь подключения перед изменением
+                документов.
               </div>
-              {!section && (
-                <div className="quickstart">
-                  <div>
-                    <FileText size={30} />
-                    <h2>С чего начнём сегодня?</h2>
-                    <p>Чистый лист для новой идеи или большого проекта.</p>
-                  </div>
-                  <button onClick={create}>
-                    Создать документ <ArrowRight size={17} />
-                  </button>
-                </div>
-              )}
-              <div className="listbar">
-                <label className="search">
-                  <Search size={18} />
-                  <input
-                    aria-label="Поиск документов"
-                    placeholder="Найти документ…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </label>
-                <select
-                  aria-label="Сортировка"
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value)}
-                >
-                  <option value="updatedAt">Сначала изменённые</option>
-                  <option value="title">По названию</option>
-                  <option value="createdAt">Сначала новые</option>
-                  <option value="lastOpenedAt">Недавно открытые</option>
-                </select>
-                <button
-                  title="Сменить вид"
-                  onClick={() => {
-                    setGrid(!grid);
-                    localStorage.setItem('view', !grid ? 'grid' : 'list');
-                  }}
-                >
-                  {grid ? <List size={19} /> : <LayoutGrid size={19} />}
+            )}
+            {section === 'settings' ? (
+              <SettingsPage user={user} />
+            ) : section === 'notifications' ? (
+              <>
+                <h1>Уведомления</h1>
+                <button onClick={() => void act('/notifications/read-all')}>
+                  Прочитать все
                 </button>
-              </div>
-              {isLoading ? (
-                <div className="skeleton" />
-              ) : isError ? (
-                <div className="empty">
-                  Не удалось загрузить документы.{' '}
-                  <button onClick={() => location.reload()}>Повторить</button>
-                </div>
-              ) : !docs.length ? (
-                <div className="empty">
-                  <Files size={42} />
-                  <h2>
-                    {search ? 'Ничего не найдено' : 'Здесь пока нет документов'}
-                  </h2>
-                  <p>Создайте первый документ, чтобы начать работу.</p>
-                  <button onClick={create}>Создать документ</button>
-                </div>
-              ) : (
-                <div className={grid ? 'docgrid' : 'doclist'}>
-                  {!grid && (
-                    <div className="tablehead">
-                      <span>Название документа</span>
-                      <span>Изменён</span>
-                      <span>Действия</span>
-                    </div>
-                  )}
-                  {docs.map((d) => (
-                    <div
-                      className="docrow"
-                      key={d.id}
-                      draggable
-                      onDragStart={(e) =>
-                        e.dataTransfer.setData('documentId', d.id)
+                {(
+                  (notes as {
+                    id: string;
+                    title: string;
+                    message: string;
+                    read?: boolean;
+                  }[]) || []
+                ).map((n) => (
+                  <article className="notification" key={n.id}>
+                    <h3>{n.title}</h3>
+                    <p>{n.message}</p>
+                    <button
+                      disabled={!!n.read}
+                      onClick={() =>
+                        void act(`/notifications/${n.id}/read`, 'PATCH')
                       }
                     >
-                      <Link to={`/documents/${d.id}`} className="docname">
-                        <span className="docicon">
-                          <FileText size={23} />
-                        </span>
-                        <div>
-                          <strong>{d.title}</strong>
-                          <small>
-                            {grid
-                              ? d.preview || 'Начните писать…'
-                              : d.role === 'OWNER'
-                                ? 'Личный документ'
-                                : 'Совместный документ'}
-                          </small>
-                        </div>
-                      </Link>
-                      <time>
-                        {new Date(d.updatedAt).toLocaleDateString('ru-RU')}
-                      </time>
-                      <div className="docactions">
-                        <button
-                          title="Избранное"
-                          onClick={() =>
-                            void act(`/documents/${d.id}/favorite`)
-                          }
-                        >
-                          <Star
-                            size={18}
-                            fill={d.favorite ? 'currentColor' : 'none'}
-                          />
-                        </button>
-                        <details>
-                          <summary aria-label="Действия документа">
-                            <MoreHorizontal size={20} />
-                          </summary>
-                          <div className="dropdown">
-                            {section === 'trash' ? (
-                              <>
-                                <button
-                                  onClick={() =>
-                                    void act(`/documents/${d.id}/restore`)
-                                  }
-                                >
-                                  Восстановить
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    confirm('Удалить навсегда?') &&
-                                    void act(
-                                      `/documents/${d.id}/permanent`,
-                                      'DELETE',
-                                    )
-                                  }
-                                >
-                                  Удалить навсегда
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button
-                                  onClick={() => {
-                                    const title = prompt(
-                                      'Название документа',
-                                      d.title,
-                                    );
-                                    if (title)
-                                      void act(`/documents/${d.id}`, 'PATCH', {
-                                        title,
-                                      });
-                                  }}
-                                >
-                                  Переименовать
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    void act(`/documents/${d.id}/duplicate`)
-                                  }
-                                >
-                                  Дублировать
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    const name = prompt(
-                                      'Название папки (пусто — без папки)',
-                                    );
-                                    if (name !== null) {
-                                      const f = (folders as FolderType[]).find(
-                                        (x) => x.name === name,
-                                      );
-                                      void act(`/documents/${d.id}`, 'PATCH', {
-                                        folderId: f?.id || null,
-                                      });
-                                    }
-                                  }}
-                                >
-                                  Переместить
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    confirm('Переместить в корзину?') &&
-                                    void act(`/documents/${d.id}`, 'DELETE')
-                                  }
-                                >
-                                  В корзину
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </details>
-                      </div>
+                      Прочитано
+                    </button>
+                  </article>
+                ))}
+              </>
+            ) : (
+              <>
+                <div className="pageheading">
+                  <div>
+                    <h1>
+                      {section
+                        ? nav.find((n) => n[0] === section)?.[1]
+                        : `Здравствуйте, ${user.name.split(' ')[0]}`}
+                    </h1>
+                    <p className="subtle">
+                      {section === 'trash'
+                        ? 'Удалённые документы можно восстановить.'
+                        : 'Ваши идеи, документы и совместная работа.'}
+                    </p>
+                  </div>
+                  <button className="primary" onClick={create}>
+                    <Plus size={18} />
+                    Новый документ
+                  </button>
+                </div>
+                {!section && (
+                  <div className="quickstart">
+                    <div>
+                      <FileText size={30} />
+                      <h2>С чего начнём сегодня?</h2>
+                      <p>Чистый лист для новой идеи или большого проекта.</p>
                     </div>
-                  ))}
-                </div>
-              )}
-              {docs.length > 0 && (
-                <div className="pagination">
-                  <button
-                    disabled={page === 0}
-                    onClick={() => setPage(page - 1)}
+                    <button onClick={create}>
+                      Создать документ <ArrowRight size={17} />
+                    </button>
+                  </div>
+                )}
+                <div className="listbar">
+                  <label className="search">
+                    <Search size={18} />
+                    <input
+                      aria-label="Поиск документов"
+                      placeholder="Найти документ…"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </label>
+                  <select
+                    aria-label="Сортировка"
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value)}
                   >
-                    Назад
-                  </button>
-                  <span>Страница {page + 1}</span>
+                    <option value="updatedAt">Сначала изменённые</option>
+                    <option value="title">По названию</option>
+                    <option value="createdAt">Сначала новые</option>
+                    <option value="lastOpenedAt">Недавно открытые</option>
+                  </select>
                   <button
-                    disabled={docs.length < 100}
-                    onClick={() => setPage(page + 1)}
+                    title="Сменить вид"
+                    onClick={() => {
+                      setGrid(!grid);
+                      localStorage.setItem('view', !grid ? 'grid' : 'list');
+                    }}
                   >
-                    Далее
+                    {grid ? <List size={19} /> : <LayoutGrid size={19} />}
                   </button>
                 </div>
-              )}
-            </>
-          )}
-        </main>
+                {isLoading ? (
+                  <div className="skeleton" />
+                ) : isError ? (
+                  <div className="empty">
+                    Не удалось загрузить документы.{' '}
+                    <button onClick={() => location.reload()}>Повторить</button>
+                  </div>
+                ) : !docs.length ? (
+                  <div className="empty">
+                    <Files size={42} />
+                    <h2>
+                      {search
+                        ? 'Ничего не найдено'
+                        : 'Здесь пока нет документов'}
+                    </h2>
+                    <p>Создайте первый документ, чтобы начать работу.</p>
+                    <button onClick={create}>Создать документ</button>
+                  </div>
+                ) : (
+                  <div className={grid ? 'docgrid' : 'doclist'}>
+                    {!grid && (
+                      <div className="tablehead">
+                        <span>Название документа</span>
+                        <span>Изменён</span>
+                        <span>Действия</span>
+                      </div>
+                    )}
+                    {docs.map((d) => (
+                      <div
+                        className="docrow"
+                        key={d.id}
+                        draggable
+                        onDragStart={(e) =>
+                          e.dataTransfer.setData('documentId', d.id)
+                        }
+                      >
+                        <Link to={`/documents/${d.id}`} className="docname">
+                          <span className="docicon">
+                            <FileText size={23} />
+                          </span>
+                          <div>
+                            <strong>{d.title}</strong>
+                            <small>
+                              {grid
+                                ? d.preview || 'Начните писать…'
+                                : d.role === 'OWNER'
+                                  ? 'Личный документ'
+                                  : 'Совместный документ'}
+                            </small>
+                          </div>
+                        </Link>
+                        <time>
+                          {new Date(d.updatedAt).toLocaleDateString('ru-RU')}
+                        </time>
+                        <div className="docactions">
+                          <button
+                            title="Избранное"
+                            onClick={() =>
+                              void act(`/documents/${d.id}/favorite`)
+                            }
+                          >
+                            <Star
+                              size={18}
+                              fill={d.favorite ? 'currentColor' : 'none'}
+                            />
+                          </button>
+                          <details>
+                            <summary aria-label="Действия документа">
+                              <MoreHorizontal size={20} />
+                            </summary>
+                            <div className="dropdown">
+                              {section === 'trash' ? (
+                                <>
+                                  <button
+                                    onClick={() =>
+                                      void act(`/documents/${d.id}/restore`)
+                                    }
+                                  >
+                                    Восстановить
+                                  </button>
+                                  <button
+                                    onClick={() =>
+                                      confirm('Удалить навсегда?') &&
+                                      void act(
+                                        `/documents/${d.id}/permanent`,
+                                        'DELETE',
+                                      )
+                                    }
+                                  >
+                                    Удалить навсегда
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() => {
+                                      const title = prompt(
+                                        'Название документа',
+                                        d.title,
+                                      );
+                                      if (title)
+                                        void act(
+                                          `/documents/${d.id}`,
+                                          'PATCH',
+                                          {
+                                            title,
+                                          },
+                                        );
+                                    }}
+                                  >
+                                    Переименовать
+                                  </button>
+                                  <button
+                                    onClick={() =>
+                                      void act(`/documents/${d.id}/duplicate`)
+                                    }
+                                  >
+                                    Дублировать
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      const name = prompt(
+                                        'Название папки (пусто — без папки)',
+                                      );
+                                      if (name !== null) {
+                                        const f = (
+                                          folders as FolderType[]
+                                        ).find((x) => x.name === name);
+                                        void act(
+                                          `/documents/${d.id}`,
+                                          'PATCH',
+                                          {
+                                            folderId: f?.id || null,
+                                          },
+                                        );
+                                      }
+                                    }}
+                                  >
+                                    Переместить
+                                  </button>
+                                  <button
+                                    onClick={() =>
+                                      confirm('Переместить в корзину?') &&
+                                      void act(`/documents/${d.id}`, 'DELETE')
+                                    }
+                                  >
+                                    В корзину
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </details>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {docs.length > 0 && (
+                  <div className="pagination">
+                    <button
+                      disabled={page === 0}
+                      onClick={() => setPage(page - 1)}
+                    >
+                      Назад
+                    </button>
+                    <span>Страница {page + 1}</span>
+                    <button
+                      disabled={docs.length < 100}
+                      onClick={() => setPage(page + 1)}
+                    >
+                      Далее
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </main>
+        </div>
       </div>
-    </div>
+    </Dialog.Root>
   );
 }

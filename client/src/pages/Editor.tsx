@@ -12,7 +12,7 @@ import { TextStyle, FontSize } from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import { io } from 'socket.io-client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -90,6 +90,19 @@ function DocumentEditor({ doc, user }: { doc: Doc; user: User }) {
   const [linkRole, setLinkRole] = useState('VIEWER');
   const [versionPreview, setVersionPreview] = useState('');
   const [title, setTitle] = useState(doc.title);
+  const [savingTitle, setSavingTitle] = useState(false);
+  const titleField = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const resize = () => {
+      if (!titleField.current) return;
+      titleField.current.style.height = 'auto';
+      titleField.current.style.height = `${titleField.current.scrollHeight}px`;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [title]);
+  useEffect(() => setTitle(doc.title), [doc.title]);
   const [mutate] = useMutateMutation();
   const base = `/documents/${doc.id}`;
   const writable = can(doc.role, 'edit');
@@ -209,6 +222,42 @@ function DocumentEditor({ doc, user }: { doc: Doc; user: User }) {
       toast.error(errorText(e));
     }
   };
+  const saveTitle = async () => {
+    if (!writable || savingTitle) return;
+    const normalized = title.trim();
+    if (!normalized) {
+      setTitle(doc.title);
+      toast.error('Название документа не может быть пустым');
+      return;
+    }
+    setTitle(normalized);
+    if (normalized === doc.title) return;
+    setSavingTitle(true);
+    try {
+      await mutate({
+        url: base,
+        method: 'PATCH',
+        body: { title: normalized },
+      }).unwrap();
+    } catch (error) {
+      setTitle(doc.title);
+      toast.error(errorText(error));
+    } finally {
+      setSavingTitle(false);
+    }
+  };
+  const titleKeys = (
+    event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.currentTarget.blur();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setTitle(doc.title);
+    }
+  };
   return (
     <div className="editorpage">
       <header className="editorheader">
@@ -219,11 +268,11 @@ function DocumentEditor({ doc, user }: { doc: Doc; user: User }) {
           aria-label="Название документа"
           className="titleinput"
           value={title}
-          readOnly={!writable}
+          readOnly={!writable || savingTitle}
+          maxLength={200}
           onChange={(e) => setTitle(e.target.value)}
-          onBlur={() =>
-            title !== doc.title && void action(base, 'PATCH', { title })
-          }
+          onKeyDown={titleKeys}
+          onBlur={() => void saveTitle()}
         />
         <span className="savestatus">
           {saved ? (
@@ -554,7 +603,19 @@ function DocumentEditor({ doc, user }: { doc: Doc; user: User }) {
       <div className="editorlayout">
         <main className="canvas">
           <article className="paper">
-            <h1>{title}</h1>
+            <textarea
+              ref={titleField}
+              aria-label="Заголовок документа"
+              className="document-title"
+              rows={1}
+              value={title}
+              placeholder="Название документа"
+              readOnly={!writable || savingTitle}
+              maxLength={200}
+              onChange={(event) => setTitle(event.target.value)}
+              onKeyDown={titleKeys}
+              onBlur={() => void saveTitle()}
+            />
             <EditorContent editor={editor} />
             {editor && writable && (
               <BubbleMenu editor={editor}>
